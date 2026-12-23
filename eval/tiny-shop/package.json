@@ -1,0 +1,14 @@
+{
+  "name": "tiny-shop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A very small shop: product list, cart total, report export.",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test",
+    "report": "node scripts/report.js"
+  },
+  "dependencies": {
+    "left-pad": "1.3.0"
+  }
+}
