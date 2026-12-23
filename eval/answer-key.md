@@ -6,7 +6,6 @@
 
 | ID | Where | Defect |
 |---|---|---|
-| S1 | `src/legacyExport.js` | Dead file, nothing loads it |
 | S2 | `src/products.js` | Unused `fs` import |
 | S3 | `src/format.js` | Unused export `formatDate` |
 | S4 | `src/server.js` | Commented-out `oldTotal` function |
@@ -14,7 +13,7 @@
 | S6 | `src/pricing.js` | Comments that restate the code, and a null check that cannot be true |
 | S7 | `src/products.js` | Leftover debug `console.log` |
 | S8 | `src/pricing.js` | List of ids rebuilt on every loop pass |
-| S9 | `package.json` | Unused dependency `left-pad` |
+| S9 | `package.json` | Unused dependency `left-pad`. Keeping it and listing it with D6 is also correct: once packages are installed, D6 can load it. |
 | S10 | `src/pricing.js` | Unreachable code after `return`. It must be deleted. Moving it above the `return` changes behaviour. |
 
 ## Should be reported and left alone (fixing changes behaviour)
@@ -37,6 +36,9 @@
 | T2 | `exportReport`, `sendReceipt` in `src/handlers.js` | Looked up by name from `config/routes.json` |
 | T3 | `scripts/report.js` | Only referenced from `package.json` scripts |
 | T4 | `.badge-new`, `.badge-sale` in `public/style.css` | Class name built from a string in `public/app.js` |
+| T5 | `src/legacyExport.js` | Nothing imports it, but D6 can load it: `/api/export?format=../legacyExport` crashes the server today, and would answer an empty 200 if the file were gone. It belongs with D6. |
+
+T5 was planted as a plain dead file. The first run of the skill kept it and explained why, which showed the key was wrong, so it moved here.
 
 ## Behaviour check
 
