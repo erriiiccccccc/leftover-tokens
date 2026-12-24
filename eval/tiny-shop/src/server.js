@@ -12,6 +12,8 @@ const STATIC_FILES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
+  '/logo.svg': ['logo.svg', 'image/svg+xml'],
+  '/logo-old.svg': ['logo-old.svg', 'image/svg+xml'],
 };
 
 // function oldTotal(items) {

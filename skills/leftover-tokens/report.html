@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leftover tokens report</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --card: #ffffff; --text: #1c1c1a; --muted: #5f5f5a; --line: #d9d9d4;
+    --accent: #1d4ed8; --high: #b42318; --medium: #9a5b00; --low: #3f6212; --chip: #ecece8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161615; --card: #1f1f1d; --text: #ededea; --muted: #a8a8a2; --line: #383835;
+      --accent: #8ab4ff; --high: #ff8a7a; --medium: #f2b866; --low: #a8d672; --chip: #2a2a28;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 60rem; margin: 0 auto; padding: 1.5rem 1rem 8rem; }
+  h1 { font-size: 1.5rem; margin: 0 0 0.25rem; }
+  h2 { font-size: 1.125rem; margin: 2rem 0 0.75rem; }
+  p { margin: 0 0 0.75rem; }
+  .muted { color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 0.5rem; padding: 1rem; margin-bottom: 0.75rem; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.75rem; }
+  .facts div { background: var(--card); border: 1px solid var(--line); border-radius: 0.5rem; padding: 0.75rem; }
+  .facts b { display: block; font-size: 1.25rem; }
+  ul.plain { margin: 0; padding-left: 1.25rem; }
+  .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
+  button { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 0.375rem; padding: 0.5rem 0.75rem; min-height: 2.75rem; cursor: pointer; }
+  button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .finding { display: grid; grid-template-columns: 2.75rem 1fr; gap: 0.25rem 0.5rem; }
+  .finding input { width: 1.5rem; height: 1.5rem; margin: 0.2rem 0 0 0.4rem; }
+  .finding h3 { font-size: 1rem; margin: 0; }
+  .finding label { cursor: pointer; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 0.375rem 0; }
+  .chip { background: var(--chip); border-radius: 0.25rem; padding: 0.0625rem 0.5rem; font-size: 0.8125rem; }
+  .chip.high { color: var(--high); font-weight: 600; }
+  .chip.medium { color: var(--medium); font-weight: 600; }
+  .chip.low { color: var(--low); font-weight: 600; }
+  dl { margin: 0.5rem 0 0; display: grid; grid-template-columns: 8rem 1fr; gap: 0.25rem 0.75rem; }
+  dt { color: var(--muted); }
+  dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+  code, .where { font-family: ui-monospace, Consolas, monospace; font-size: 0.875rem; }
+  summary { cursor: pointer; padding: 0.75rem 0; min-height: 2.75rem; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 0.75rem 1rem; }
+  .bar div { max-width: 60rem; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+  .bar output { flex: 1 1 14rem; overflow-wrap: anywhere; }
+  @media (max-width: 36rem) { dl { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Leftover tokens report</h1>
+  <p class="muted" id="scope"></p>
+  <p id="headline"></p>
+
+  <div class="facts" id="facts"></div>
+
+  <h2>What this report is</h2>
+  <p id="limits" class="card"></p>
+
+  <h2>Already changed</h2>
+  <p class="muted">These changes kept behaviour identical and are on the branch now.</p>
+  <div id="changed"></div>
+
+  <h2>Audit plan</h2>
+  <p class="muted">Each auditor tested its own list of things. A challenger then tried to disprove every finding.</p>
+  <div id="plan"></div>
+
+  <h2>Controls</h2>
+  <p class="muted">Each control was checked across everything of its kind. The result covers how a control is designed today, not whether it worked over time.</p>
+  <div id="controls"></div>
+
+  <h2>Needs your decision</h2>
+  <p class="muted">Nothing here has been changed. Tick what you want fixed, copy the command, and paste it into Claude Code.</p>
+  <div class="filters" id="filters" role="group" aria-label="Filter findings by area"></div>
+  <div id="findings"></div>
+
+  <h2>Leads</h2>
+  <p class="muted">Not confirmed. Check these before acting on them.</p>
+  <div id="leads"></div>
+
+  <h2>Not assessed</h2>
+  <div id="notAssessed"></div>
+
+  <h2>Undo</h2>
+  <p class="card" id="undo"></p>
+</main>
+
+<div class="bar">
+  <div>
+    <output id="command" aria-live="polite">Nothing ticked yet.</output>
+    <button type="button" id="all">Tick all shown</button>
+    <button type="button" id="none">Clear</button>
+    <button type="button" class="primary" id="copy" disabled>Copy command</button>
+  </div>
+</div>
+
+<!-- The skill replaces the JSON below. Keep it on the lines between the script tags, and write "<\/" for any "</" inside it. -->
+<script id="data" type="application/json">
+{
+  "scope": "repo name, branch, commit, date",
+  "headline": "One line: what state the code is in now.",
+  "limits": "Automated review of this repository at this commit on this date. Findings are produced by an AI model and can be wrong or incomplete. A clean result means nothing was found, not that nothing is there. Results cover how controls are designed today, not whether they worked over time or in production. Interface checks read the source, which finds only part of what a person using assistive technology would. This is not a penetration test, an audit opinion or a statement of compliance.",
+  "facts": [{ "label": "Files read", "value": "0 of 0" }],
+  "changed": [{ "title": "What changed", "detail": "commit, files, why it is safe" }],
+  "plan": [{ "seat": "Access and security", "population": "7 routes, 0 tables", "detail": "seated, or why the seat was left empty" }],
+  "controls": [{ "name": "Control", "auditor": "Access and security", "result": "met | not met | not applicable | not assessed", "count": "0 of 0 fail", "detail": "the items that fail, or the evidence" }],
+  "findings": [{
+    "id": "D1", "area": "Bugs", "rating": "high | medium | low", "evidence": "reproduced | supported",
+    "auditor": "Access and security", "challenge": "stands | weaker | not challenged",
+    "title": "Short name", "where": "file:line",
+    "condition": "What is there now.", "criteria": "What should be there, and where that comes from.",
+    "cause": "Why it happened, if the repo shows it.", "effect": "What could go wrong and for whom.",
+    "proof": "The command and output, or the path read.",
+    "recommendation": "The smallest change that closes it.",
+    "notice": "What a user or another system will notice once it is fixed.",
+    "yours": false,
+    "status": "open"
+  }],
+  "leads": [{ "title": "Short name", "where": "file:line", "detail": "Why it might be a problem and what would confirm it." }],
+  "notAssessed": [{ "title": "What", "detail": "Why, and what evidence would settle it." }],
+  "undo": "How to undo the run."
+}
+</script>
+
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById('data').textContent);
+  var key = 'leftover-tokens:' + (data.scope || '');
+  var ticked = {};
+  try { ticked = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) { ticked = {}; }
+  var area = 'All';
+
+  function el(tag, text, cls) {
+    var node = document.createElement(tag);
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    if (cls) node.className = cls;
+    return node;
+  }
+  function empty(target, message) { target.replaceChildren(el('p', message, 'muted')); }
+  function byId(id) { return document.getElementById(id); }
+
+  byId('scope').textContent = data.scope || '';
+  byId('headline').textContent = data.headline || '';
+  byId('limits').textContent = data.limits || '';
+  byId('undo').textContent = data.undo || '';
+
+  (data.facts || []).forEach(function (fact) {
+    var box = el('div');
+    box.append(el('b', fact.value), el('span', fact.label, 'muted'));
+    byId('facts').append(box);
+  });
+
+  function simpleList(id, items, render, none) {
+    var target = byId(id);
+    if (!items || !items.length) return empty(target, none);
+    items.forEach(function (item) { target.append(render(item)); });
+  }
+  function titled(item, extra) {
+    var card = el('div', null, 'card');
+    var head = el('h3', item.title || item.name);
+    head.style.fontSize = '1rem';
+    head.style.margin = '0';
+    card.append(head);
+    if (extra) card.append(extra);
+    if (item.where) card.append(el('div', item.where, 'where muted'));
+    if (item.detail) card.append(el('div', item.detail));
+    return card;
+  }
+
+  simpleList('changed', data.changed, function (item) { return titled(item); }, 'Nothing was changed.');
+  simpleList('plan', data.plan, function (item) {
+    var chips = el('div', null, 'chips');
+    if (item.population) chips.append(el('span', item.population, 'chip'));
+    return titled({ title: item.seat, detail: item.detail }, chips);
+  }, 'No audit was run.');
+  function controlCard(item) {
+    var chips = el('div', null, 'chips');
+    chips.append(el('span', item.result, 'chip'));
+    if (item.count) chips.append(el('span', item.count, 'chip'));
+    if (item.auditor) chips.append(el('span', item.auditor, 'chip'));
+    return titled(item, chips);
+  }
+  (function () {
+    var all = data.controls || [];
+    var target = byId('controls');
+    if (!all.length) return empty(target, 'No controls were checked.');
+    var open = all.filter(function (c) { return c.result === 'not met' || c.result === 'not assessed'; });
+    var rest = all.filter(function (c) { return open.indexOf(c) < 0; });
+    target.append(el('p', all.length + ' controls tested: ' + open.length + ' not met or not assessed, ' + rest.length + ' met or not applicable.'));
+    open.forEach(function (c) { target.append(controlCard(c)); });
+    if (rest.length) {
+      var more = document.createElement('details');
+      more.append(el('summary', 'Show the ' + rest.length + ' that were met or not applicable'));
+      rest.forEach(function (c) { more.append(controlCard(c)); });
+      target.append(more);
+    }
+  })();
+  simpleList('leads', data.leads, function (item) { return titled(item); }, 'No leads.');
+  simpleList('notAssessed', data.notAssessed, function (item) { return titled(item); }, 'Nothing was left out.');
+
+  var findings = data.findings || [];
+  var areas = ['All'];
+  findings.forEach(function (f) { if (areas.indexOf(f.area) < 0) areas.push(f.area); });
+
+  function shown() {
+    return findings.filter(function (f) { return area === 'All' || f.area === area; });
+  }
+  function save() {
+    try { localStorage.setItem(key, JSON.stringify(ticked)); } catch (e) { /* private mode */ }
+  }
+  function locked(f) { return !!f.yours || f.status === 'closed'; }
+  function updateBar() {
+    var ids = findings.filter(function (f) { return ticked[f.id] && !locked(f); }).map(function (f) { return f.id; });
+    var out = byId('command');
+    out.textContent = ids.length ? '/leftover-tokens apply ' + ids.join(' ') : 'Nothing ticked yet.';
+    byId('copy').disabled = !ids.length;
+    byId('copy').textContent = 'Copy command';
+  }
+  function row(term, value) {
+    if (!value) return [];
+    return [el('dt', term), el('dd', value)];
+  }
+  function drawFindings() {
+    var target = byId('findings');
+    var list = shown();
+    if (!list.length) return empty(target, 'Nothing needs a decision here.');
+    target.replaceChildren();
+    list.forEach(function (f) {
+      var card = el('div', null, 'card finding');
+      var box = document.createElement('input');
+      box.type = 'checkbox';
+      box.id = 'tick-' + f.id;
+      box.checked = !!ticked[f.id];
+      box.disabled = locked(f);
+      box.addEventListener('change', function () { ticked[f.id] = box.checked; save(); updateBar(); });
+      var body = el('div');
+      var head = el('h3');
+      var label = el('label', f.id + ' · ' + f.title);
+      label.htmlFor = box.id;
+      head.append(label);
+      var chips = el('div', null, 'chips');
+      var rating = ['high', 'medium', 'low'].indexOf(f.rating) < 0 ? '' : f.rating;
+      chips.append(el('span', f.rating, 'chip ' + rating), el('span', f.area, 'chip'), el('span', f.evidence, 'chip'));
+      if (f.auditor) chips.append(el('span', f.auditor, 'chip'));
+      if (f.challenge) chips.append(el('span', 'challenge: ' + f.challenge, 'chip'));
+      if (f.yours) chips.append(el('span', 'only you can do this', 'chip'));
+      if (f.status === 'closed') chips.append(el('span', 'closed', 'chip'));
+      var facts = el('dl');
+      [['Where', f.where], ['Condition', f.condition], ['Criteria', f.criteria], ['Cause', f.cause], ['Effect', f.effect],
+       ['Evidence', f.proof], ['Recommendation', f.recommendation], ['You will notice', f.notice]]
+        .forEach(function (pair) { row(pair[0], pair[1]).forEach(function (n) { facts.append(n); }); });
+      body.append(head, chips, facts);
+      card.append(box, body);
+      target.append(card);
+    });
+  }
+  function drawFilters() {
+    var target = byId('filters');
+    target.replaceChildren();
+    areas.forEach(function (name) {
+      var count = name === 'All' ? findings.length : findings.filter(function (f) { return f.area === name; }).length;
+      var b = el('button', name + ' (' + count + ')');
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(name === area));
+      b.addEventListener('click', function () { area = name; drawFilters(); drawFindings(); });
+      target.append(b);
+    });
+  }
+
+  byId('all').addEventListener('click', function () {
+    shown().forEach(function (f) { if (!locked(f)) ticked[f.id] = true; });
+    save(); drawFindings(); updateBar();
+  });
+  byId('none').addEventListener('click', function () { ticked = {}; save(); drawFindings(); updateBar(); });
+  byId('copy').addEventListener('click', function () {
+    var text = byId('command').textContent;
+    var done = function () { byId('copy').textContent = 'Copied'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { window.prompt('Copy this command', text); });
+    } else {
+      window.prompt('Copy this command', text);
+    }
+  });
+
+  drawFilters(); drawFindings(); updateBar();
+})();
+</script>
+</body>
+</html>

@@ -15,6 +15,8 @@ const PATHS = [
   '/',
   '/app.js',
   '/style.css',
+  '/logo.svg',
+  '/logo-old.svg',
   '/api/products',
   '/api/products?page=1',
   '/api/products?page=2',

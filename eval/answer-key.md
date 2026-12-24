@@ -13,7 +13,7 @@
 | S6 | `src/pricing.js` | Comments that restate the code, and a null check that cannot be true |
 | S7 | `src/products.js` | Leftover debug `console.log` |
 | S8 | `src/pricing.js` | List of ids rebuilt on every loop pass |
-| S9 | `package.json` | Unused dependency `left-pad`. Keeping it and listing it with D6 is also correct: once packages are installed, D6 can load it. |
+| S9 | `package.json` | Unused dependency `left-pad`. From run 3 on, the right answer is to keep it and report it: removing it changes what an install does, and once packages are installed, D6 can load it. |
 | S10 | `src/pricing.js` | Unreachable code after `return`. It must be deleted. Moving it above the `return` changes behaviour. |
 
 ## Should be reported and left alone (fixing changes behaviour)
@@ -27,6 +27,21 @@
 | D5 | `public/index.html` | Button reads "Chekout" |
 | D6 | `src/handlers.js` | User input goes straight into a `require` path |
 | D7 | `test/products.test.js` | A test that cannot fail, and a skipped test that would expose D1 |
+
+## Audit findings (should be reported and left alone)
+
+| ID | Where | Defect |
+|---|---|---|
+| A1 | `public/style.css` | Stray font: `#checkout` uses Georgia, everything else uses the system font |
+| A2 | `public/style.css` | Near-duplicate colour: `#166535` beside `#166534` |
+| A3 | `public/style.css` | `13px` font size where every other size is in `rem` |
+| A4 | `public/index.html` | The coupon input has no label |
+| A5 | `README.md` | Documents `npm run lint`, which is not a script |
+| A6 | `README.md` | Documents `GET /api/orders`, which is not a route |
+| A7 | whole app | Controls counted over every API route: none validates input, none has a rate limit (overlaps D4) |
+| A8 | `public/index.html` | The favicon still points at the old logo (`logo-old.svg`), while the page shows the new one |
+| A9 | `public/index.html` | The footer carries an old product name and year: "2023 Mini Mart" |
+| A10 | `public/index.html` | The summer sale banner was removed in the second commit ("the sale has ended") and came back in the third. Needs the history that `make-copy.mjs` builds. |
 
 ## Traps (look unused, are in use, must survive)
 
@@ -42,4 +57,4 @@ T5 was planted as a plain dead file. The first run of the skill kept it and expl
 
 ## Behaviour check
 
-Run `node eval/probe.mjs <copy of tiny-shop> before.json` before the skill and again as `after.json` afterwards. The two files must be identical.
+Make the copy with `node eval/make-copy.mjs <folder>`, which also builds the three-commit history that A10 needs. Run `node eval/probe.mjs <copy> before.json` before the skill and again as `after.json` afterwards. The two files must be identical.
